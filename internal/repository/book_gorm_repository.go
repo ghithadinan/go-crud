@@ -3,6 +3,8 @@ package repository
 
 import (
 	"data-hub/internal/entity"
+	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -14,6 +16,34 @@ type BookGormRepository struct {
 
 func NewBookGormRepository(db *gorm.DB) BookRepository {
 	return &BookGormRepository{db: db}
+}
+
+func (r *BookGormRepository) FindByNameId(name string, id string) (*entity.Book, error) {
+	var book entity.Book
+	err := r.db.Where("LOWER(name) = ?", strings.ToLower(name)).Where("id != ?", id).First(&book).Error
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &book, nil
+}
+
+func (r *BookGormRepository) FindByName(name string) (*entity.Book, error) {
+	var book entity.Book
+	err := r.db.Where("LOWER(name) = ?", strings.ToLower(name)).First(&book).Error
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &book, nil
 }
 
 func (r *BookGormRepository) Create(book *entity.Book) error {

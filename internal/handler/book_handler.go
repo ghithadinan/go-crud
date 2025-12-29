@@ -31,6 +31,16 @@ func (h *BookHandler) Create(c *gin.Context) {
 		return
 	}
 
+	data, err := h.service.GetByName(req.Name)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("internal server error"))
+		return
+	}
+	if data != nil {
+		c.JSON(http.StatusConflict, dto.ErrorResponse(resourceTitle+" "+req.Name+" already exists"))
+		return
+	}
+
 	if err := h.service.Create(&entity.Book{
 		Name:        req.Name,
 		Description: req.Description,
@@ -49,6 +59,16 @@ func (h *BookHandler) Update(c *gin.Context) {
 	errs, err := dto.BindAndValidate(c, &req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, dto.ErrorResponseWithData("not correct "+resourceTitle+" request", errs))
+		return
+	}
+
+	data, err := h.service.GetByNameId(req.Name, id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("internal server error"))
+		return
+	}
+	if data != nil {
+		c.JSON(http.StatusConflict, dto.ErrorResponse(resourceTitle+" "+req.Name+" already exists"))
 		return
 	}
 

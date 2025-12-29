@@ -9,4 +9,6 @@ type BookRepository interface {
 	FindByID(id string) (*entity.Book, error)
 	Update(book *entity.Book) error
 	Delete(id string) error
+	FindByName(name string) (*entity.Book, error)
+	FindByNameId(name string, id string) (*entity.Book, error)
 }

@@ -33,3 +33,11 @@ func (s *BookService) Update(book *entity.Book) error {
 func (s *BookService) Delete(id string) error {
 	return s.repo.Delete(id)
 }
+
+func (s *BookService) GetByName(name string) (*entity.Book, error) {
+	return s.repo.FindByName(name)
+}
+
+func (s *BookService) GetByNameId(name string, id string) (*entity.Book, error) {
+	return s.repo.FindByNameId(name, id)
+}
