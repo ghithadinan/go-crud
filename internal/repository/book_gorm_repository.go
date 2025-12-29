@@ -20,7 +20,9 @@ func NewBookGormRepository(db *gorm.DB) BookRepository {
 
 func (r *BookGormRepository) FindByNameId(name string, id string) (*entity.Book, error) {
 	var book entity.Book
-	err := r.db.Where("LOWER(name) = ?", strings.ToLower(name)).Where("id != ?", id).First(&book).Error
+	err := r.db.Where("LOWER(name) = ?", strings.ToLower(name)).
+		Where("active = ?", true).
+		Where("id != ?", id).First(&book).Error
 
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -34,7 +36,10 @@ func (r *BookGormRepository) FindByNameId(name string, id string) (*entity.Book,
 
 func (r *BookGormRepository) FindByName(name string) (*entity.Book, error) {
 	var book entity.Book
-	err := r.db.Where("LOWER(name) = ?", strings.ToLower(name)).First(&book).Error
+	err := r.db.
+		Where("LOWER(name) = ?", strings.ToLower(name)).
+		Where("active = ?", true).
+		First(&book).Error
 
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -52,13 +57,21 @@ func (r *BookGormRepository) Create(book *entity.Book) error {
 
 func (r *BookGormRepository) FindAll() ([]entity.Book, error) {
 	var books []entity.Book
-	err := r.db.Order("created_at desc").Find(&books).Error
+	err := r.db.Order("created_at desc").
+		Where("active = ?", true).
+		Find(&books).Error
 	return books, err
 }
 
 func (r *BookGormRepository) FindByID(id string) (*entity.Book, error) {
 	var book entity.Book
-	err := r.db.First(&book, "id = ?", id).Error
+	err := r.db.
+		Where("id = ? AND active = ?", id, true).
+		First(&book).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
 	return &book, err
 }
 
@@ -83,5 +96,16 @@ func (r *BookGormRepository) Update(book *entity.Book) error {
 }
 
 func (r *BookGormRepository) Delete(id string) error {
-	return r.db.Delete(&entity.Book{}, "id = ?", id).Error
+	byID, err := r.FindByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return gorm.ErrRecordNotFound
+		}
+		return err
+	}
+
+	return r.db.Model(byID).Updates(map[string]interface{}{
+		"updated_at": time.Now(),
+		"active":     false,
+	}).Error
 }

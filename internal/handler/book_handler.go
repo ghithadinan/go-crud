@@ -99,6 +99,10 @@ func (h *BookHandler) GetByID(c *gin.Context) {
 	id := c.Param("id")
 	data, err := h.service.GetByID(id)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, dto.ErrorResponse(resourceTitle+" not found"))
+			return
+		}
 		c.JSON(http.StatusNotFound, dto.ErrorResponse(resourceTitle+" not found"))
 		return
 	}
@@ -109,6 +113,10 @@ func (h *BookHandler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	err := h.service.Delete(id)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, dto.ErrorResponse(resourceTitle+" not found"))
+			return
+		}
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("internal server error"))
 		return
 	}
