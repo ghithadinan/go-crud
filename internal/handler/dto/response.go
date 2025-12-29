@@ -5,16 +5,16 @@ type APIResponse struct {
 	Data    interface{} `json:"data"`
 }
 
-func SuccessResponse(data interface{}) APIResponse {
+func SuccessResponse() APIResponse {
 	return APIResponse{
 		Message: "Success",
-		Data:    data,
+		Data:    nil,
 	}
 }
 
-func SuccessWithMessageResponse(message string, data interface{}) APIResponse {
+func SuccessWithDataResponse(data interface{}) APIResponse {
 	return APIResponse{
-		Message: message,
+		Message: "Success",
 		Data:    data,
 	}
 }

@@ -24,40 +24,40 @@ func NewBookHandler(service *service.BookService) *BookHandler {
 
 func (h *BookHandler) Create(c *gin.Context) {
 	var req dto.BookRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, dto.ErrorResponse("not correct "+resourceTitle+" request"))
+
+	errs, err := dto.BindAndValidate(c, &req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponseWithData("not correct "+resourceTitle+" request", errs))
 		return
 	}
 
-	book := entity.Book{
+	if err := h.service.Create(&entity.Book{
 		Name:        req.Name,
 		Description: req.Description,
-	}
-
-	if err := h.service.Create(&book); err != nil {
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("internal server error"))
 		return
 	}
 
-	c.JSON(http.StatusCreated, dto.SuccessResponse(entity.ToBookResponse(&book)))
+	c.JSON(http.StatusCreated, dto.SuccessResponse())
 }
 
 func (h *BookHandler) Update(c *gin.Context) {
 	id := c.Param("id")
 
 	var req dto.BookRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, dto.ErrorResponse("not correct "+resourceTitle+" request"))
+	errs, err := dto.BindAndValidate(c, &req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponseWithData("not correct "+resourceTitle+" request", errs))
 		return
 	}
 
-	book := entity.Book{
+	err = h.service.Update(&entity.Book{
 		ID:          id,
 		Name:        req.Name,
 		Description: req.Description,
-	}
+	})
 
-	err := h.service.Update(&book)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, dto.ErrorResponse(resourceTitle+" not found"))
@@ -67,13 +67,12 @@ func (h *BookHandler) Update(c *gin.Context) {
 		return
 	}
 
-	updatedBook, _ := h.service.GetByID(id)
-	c.JSON(http.StatusOK, dto.SuccessResponse(entity.ToBookResponse(updatedBook)))
+	c.JSON(http.StatusOK, dto.SuccessResponse())
 }
 
 func (h *BookHandler) GetAll(c *gin.Context) {
 	data, _ := h.service.GetAll()
-	c.JSON(http.StatusOK, dto.SuccessResponse(entity.ToBookResponseList(data)))
+	c.JSON(http.StatusOK, dto.SuccessWithDataResponse(entity.ToBookResponseList(data)))
 }
 
 func (h *BookHandler) GetByID(c *gin.Context) {
@@ -83,7 +82,7 @@ func (h *BookHandler) GetByID(c *gin.Context) {
 		c.JSON(http.StatusNotFound, dto.ErrorResponse(resourceTitle+" not found"))
 		return
 	}
-	c.JSON(http.StatusOK, dto.SuccessResponse(entity.ToBookResponse(data)))
+	c.JSON(http.StatusOK, dto.SuccessWithDataResponse(entity.ToBookResponse(data)))
 }
 
 func (h *BookHandler) Delete(c *gin.Context) {
